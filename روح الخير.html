@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>روح الخير</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-top: #0f1f19;
+    --bg-bottom: #2a4a3c;
+    --card: #1e3a30;
+    --gold: #f0d595;
+    --gold-border: #e8d08e;
+    --text: #ffffff;
+    --btn-bg: #ffffff;
+    --btn-text: #1e3a30;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+    background: linear-gradient(180deg, var(--bg-top) 0%, #1a3329 45%, var(--bg-bottom) 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 12px;
+    padding-top: max(20px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(20px, env(safe-area-inset-bottom, 0px));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card);
+    border: 2.5px solid var(--gold-border);
+    border-radius: 34px;
+    padding: 56px 24px 52px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 34px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  }
+  .title { color: var(--gold); font-size: 2.1rem; font-weight: 700; line-height: 1.3; }
+  .subtitle { font-size: 1.9rem; font-weight: 600; line-height: 1.3; }
+  .number {
+    color: var(--gold);
+    font-size: 6.2rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    direction: ltr;
+    transition: transform 0.25s ease;
+  }
+  .number.pop { transform: scale(1.08); }
+  .unit { font-size: 1.8rem; font-weight: 600; }
+  .cheer { font-size: 1.9rem; font-weight: 600; line-height: 1.4; }
+  button {
+    font-family: inherit;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 999px;
+    padding: 24px 52px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  }
+  button:active { transform: scale(0.96); }
+  button:disabled { opacity: 0.8; cursor: default; }
+  body { flex-direction: column; gap: 18px; }
+  .shot-btn {
+    background: transparent;
+    color: var(--gold);
+    border: 2px solid var(--gold-border);
+    padding: 14px 32px;
+    font-size: 1.2rem;
+    box-shadow: none;
+  }
+  .toast { min-height: 1.4em; color: var(--gold); font-size: 1rem; }
+  @media (max-width: 380px) {
+    .card { padding: 44px 16px 40px; gap: 28px; }
+    .title, .subtitle, .cheer { font-size: 1.6rem; }
+    .number { font-size: 5rem; }
+    .unit { font-size: 1.5rem; }
+    button { padding: 20px 40px; font-size: 1.35rem; }
+  }
+</style>
+</head>
+<body>
+  <main class="card" id="card">
+    <div class="title">❤️ روح الخير ❤️</div>
+    <div class="subtitle">تارجتك في الخير</div>
+    <div class="number" id="num">90</div>
+    <div class="unit">جنيه</div>
+    <div class="cheer">أنت لها يا بطل 💪</div>
+    <button id="btn" type="button">طلعلي التارجت</button>
+  </main>
+  <button id="shotBtn" class="shot-btn" type="button">📸 خد سكرين شوت</button>
+  <div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  // Range: more than 50, below 200  ->  51 .. 199
+  const MIN = 51, MAX = 199;
+
+  // Relative weight per number (higher = more likely)
+  function weight(n) {
+    if (n < 70) {
+      // 51-69: gentle ramp up toward the most common zone
+      return 0.5 + 0.5 * ((n - MIN) / (70 - MIN));
+    }
+    if (n <= 100) {
+      // 70-100: the most common zone
+      return 1;
+    }
+    if (n <= 150) {
+      // 101-150: still fairly common, easing off
+      return 0.65 - 0.25 * ((n - 101) / (150 - 101));
+    }
+    // 151-199: somewhat rare, tapering down
+    return 0.3 - 0.2 * ((n - 151) / (MAX - 151));
+  }
+
+  const values = [];
+  const cumulative = [];
+  let total = 0;
+  for (let n = MIN; n <= MAX; n++) {
+    total += weight(n);
+    values.push(n);
+    cumulative.push(total);
+  }
+
+  function randomTarget() {
+    const r = Math.random() * total;
+    let lo = 0, hi = cumulative.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (cumulative[mid] < r) lo = mid + 1; else hi = mid;
+    }
+    return values[lo];
+  }
+
+  const numEl = document.getElementById('num');
+  const btn = document.getElementById('btn');
+  let last = null;
+
+  function generate() {
+    let target = randomTarget();
+    if (target === last) target = randomTarget(); // avoid an immediate repeat
+    last = target;
+
+    btn.disabled = true;
+    let ticks = 0;
+    const totalTicks = 14;
+    const timer = setInterval(() => {
+      ticks++;
+      if (ticks < totalTicks) {
+        numEl.textContent = values[Math.floor(Math.random() * values.length)];
+      } else {
+        clearInterval(timer);
+        numEl.textContent = target;
+        numEl.classList.add('pop');
+        setTimeout(() => numEl.classList.remove('pop'), 250);
+        btn.disabled = false;
+      }
+    }, 55);
+  }
+
+  btn.addEventListener('click', generate);
+  generate();
+
+  // ---- Screenshot ----
+  const card = document.getElementById('card');
+  const shotBtn = document.getElementById('shotBtn');
+  const toast = document.getElementById('toast');
+  let toastTimer;
+  function say(msg) {
+    toast.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.textContent = ''; }, 3000);
+  }
+
+  async function takeShot() {
+    if (btn.disabled) return; // wait for the number to settle
+    if (typeof html2canvas === 'undefined') { say('تعذر التقاط الصورة'); return; }
+    shotBtn.disabled = true;
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const canvas = await html2canvas(card, {
+        scale: 2,
+        backgroundColor: null,
+        useCORS: true,
+        onclone: (doc) => {
+          const b = doc.getElementById('btn');
+          if (b) b.style.visibility = 'hidden'; // keep layout, hide the button
+        }
+      });
+      const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
+      const name = 'roh-el-kheer-target-' + numEl.textContent + '.png';
+
+      let dl = null;
+      try { dl = window.claude ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+
+      if (dl) {
+        await dl.save({ filename: name, data: blob });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+      say('تم حفظ الصورة ✅');
+    } catch (e) {
+      if (!e || e.code !== 'declined') say('تعذر حفظ الصورة');
+    } finally {
+      shotBtn.disabled = false;
+    }
+  }
+  shotBtn.addEventListener('click', takeShot);
+</script>
+</body>
+</html>
